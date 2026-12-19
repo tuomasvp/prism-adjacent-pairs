@@ -13,11 +13,6 @@
 - `replay/` — Complete independent exact-arithmetic verification suite (`replay.py`, `verify_bases.py`, `verify_atoms.py`, `Prism_Pairs.html`, CSV tables, and `SHA256SUMS`).
 - `RELEASE_SHA256SUMS.txt` — SHA-256 integrity manifest for all files in this release.
 
-## How to Submit to Hexagon (`hexagonmath.org`)
-1. Upload `Prism_Adjacent_Pairs_Hexagon_Upload.zip` (which contains **only** `Prism_Adjacent_Pairs.tex`, no code, per Hexagon policy).
-2. Paste the fields from `HEXAGON_METADATA.md` into the submission form and link your ORCID (`0009-0003-1626-3614`).
-3. Upload this full release archive (`Prism_Adjacent_Pairs_Full_Release.zip`) to Zenodo or GitHub to obtain a permanent DOI/URL for the verification code and data.
-
 ## Independent Exact-Arithmetic Replay
 ```bash
 cd replay
