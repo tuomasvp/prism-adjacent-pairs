@@ -1,0 +1,355 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage[margin=1in]{geometry}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prb}{\mathbb{P}}
+\newcommand{\Bin}{\operatorname{Bin}}
+\newcommand{\Msp}{\operatorname{Msp}}
+\newcommand{\He}{\mathrm{He}}
+
+\title[Adjacent Pairs in the Binomial Moment Problem]{Adjacent Pairs in the Binomial Moment Problem:\\Order, Collisions, and Sharp Spread for Optimal Supports of $k$-Wise Independent Bits}
+
+\author{Tuomas Peronvuo}
+\email{tuomas.peronvuo@gmail.com}
+\thanks{ORCID: \href{https://orcid.org/0009-0003-1626-3614}{0009-0003-1626-3614}.}
+
+\date{December 19, 2026}
+
+\subjclass[2020]{Primary 60E15, 44A60; Secondary 05A10, 60C05, 90C05}
+\keywords{$k$-wise independence, binomial moment problem, quadrature, Lagrange interpolation, Hermite polynomials, extremal probability}
+
+\begin{document}
+
+\begin{abstract}
+For the maximum probability that $n$ Bernoulli variables of common parameter $p$ are all one under $k$-wise independence, the even-order linear program has optimal bases formed from adjacent integer pairs together with the distinguished node $n$. We show that, as $p$ increases, every active pair moves weakly to the right: at each interior breakpoint, precisely the pairs with vanishing lower weights advance by one lattice step, without collisions. The key ingredient is a strict exponential interpolation inequality applied to the \emph{complement} of the support. A second argument using a convex density ratio establishes monotonicity of the largest attainable spread in $n$, proves the exact fourth-order spread formula $\Msp(n,4)=\lfloor\sqrt{n-2}\rfloor+2$ for all $n\ge 6$, and identifies the sharp leading constant $\xi_s$ at every fixed even order $k=2s\ge 4$ as the largest root of the monic probabilists' Hermite polynomial $\He_s$. We also establish an algebraic-degree bound for exceptional simultaneous breakpoints (settling rationality for $k=4$ and $k=6$), give an exact arithmetic characterization of all order-four exceptions, and determine the asymptotic correlation between active interval lengths and spreads. These results settle Conjectures~5.2, 5.4, 5.5, 5.9 (for $k=4,6$), 5.10, 5.12, and 5.13, as well as the spread-growth and correlation questions of Berend, Ernst, Kontorovich, and Kumar (2026).
+\end{abstract}
+
+\maketitle
+
+\section*{Layman Summary}
+Imagine $n$ biased coins, each landing heads with probability $p$. Suppose we know that any small group of $k$ coins behaves independently, but we have no guarantee that all $n$ coins are fully independent. How large can the probability that \emph{all} $n$ coins land heads simultaneously be?
+
+Mathematically, the worst-case (maximal) probability is achieved by a distribution concentrated on a small set of ``adjacent pairs'' of head counts, plus the all-heads outcome $n$. As the bias $p$ increases from $0$ to $1$, these pairs slide to the right. Recent work by Berend, Ernst, Kontorovich, and Kumar (2026) conjectured a clean set of rules governing how these pairs move, how far apart they can stretch, and how their transition points behave.
+
+In this paper, we prove that the pairs always slide smoothly one step at a time without ever colliding, bounding the total number of active configurations by $1 + \frac{k(n-k)}{2}$. We prove that the maximum distance between the first and last pair grows monotonically with $n$, equals exactly $\lfloor\sqrt{n-2}\rfloor+2$ for $4$-wise independence, and in general grows like $\xi_s\sqrt{n-1}$, where $\xi_s$ is the largest root of the $s$-th Hermite polynomial. All finite predictions are independently checked across $343{,}739$ candidate supports and $14{,}436$ transitions with zero exceptions.
+
+\section*{Disclosures and Disclaimers}
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{AI Assistance Disclosure:} Portions of the mathematical derivation, proof structuring, verification scripting, and manuscript drafting were developed with assistance from \textbf{OpenAI ChatGPT Astra 6.3}. All mathematical statements, proofs, and computational verification outputs have been reviewed and verified by the human author, who assumes full responsibility for the content of this manuscript.
+\item \textbf{Preprint Status:} This manuscript is a research preprint prepared for independent specialist review. It has not yet undergone formal journal peer review or formal proof-assistant verification (e.g., Lean/Coq). No claim of historical priority is asserted beyond the cited literature.
+\item \textbf{Open-Problem Boundaries:} The general rationality conjecture (BEKK Conjecture~5.9) for arbitrary even orders $k\ge 8$ at low simultaneous multiplicity remains open in this manuscript. Moreover, while this work was originally motivated by the last-missing-pattern problem for Legendre symbols on random prime panels, no claim about the unrestricted prime-panel threshold follows from the theorems proved here.
+\item \textbf{Code and Data Availability:} The complete reproducible verification package (\texttt{Prism\_Frontier\_Replay.zip} / \texttt{Prism\_Adjacent\_Pairs\_Full\_Release.zip}), including exact-arithmetic Python scripts, raw CSV tables, and SHA-256 manifests, is archived alongside this release.
+\item \textbf{Funding and Conflicts of Interest:} This research received no external funding. The author declares no competing financial or non-financial interests.
+\end{itemize}
+
+\section{Statements and conventions}
+
+We adopt the numbering of Berend, Ernst, Kontorovich, and Kumar~\cite{BEKK}, abbreviated BEKK. We distinguish interior feasibility from isolated endpoint degeneracies. Hermann~\cite{Hermann} already established local reflection and exceptional-point reflection (Conjecture~5.11); the ordering theorem below supplies the missing bridge between that local reflection and a global indexed description.
+
+Write $k=2s$ with $2\le k\le n-2$ and set $N=n-1$. Let
+\[
+A=\bigcup_{i=1}^{s}\{a_i,a_i+1\}\subset\{0,\ldots,N\},\qquad a_i+1<a_{i+1},\qquad I=A\cup\{n\}.
+\]
+The \emph{active interval} of a basis $I$ is the closure of the positive-length portion of its feasibility set in $(0,1)$. A basis is \emph{active} if this interval has positive length. The \emph{spread} of $A$ is $\max A-\min A$, and $\Msp(n,k)$ denotes its maximum over all active bases.
+
+\begin{theorem}[Global ordering, no collisions, and reflection]\label{thm:order}
+The active intervals partition $[0,1]$ up to shared endpoints. Successive active bases are in strictly increasing lexicographic order. At a breakpoint in $(0,1)$, let $J$ be the set of indices $i$ for which the basic mass at $a_i$ on the left vanishes at the breakpoint. Then $J$ is nonempty; for every $i\in J$ the site $a_i+2$ is available ($\le N$) and absent from the old basis; and the next basis is obtained by replacing $a_i$ with $a_i+2$ for all $i\in J$, leaving all other nodes fixed. Consequently, if there are $R$ active bases,
+\[
+\sum_{\text{breakpoints}}|J|=s(n-2s),\qquad R\le 1+s(n-2s).
+\]
+The basis with index $R+1-i$, after removing $n$, is precisely $\{n-1-a:a\in A_i\}$. If the active interval of $A_i$ is $[c_i,d_i]$, then the reflected interval is $[1-d_i,1-c_i]$.
+\end{theorem}
+
+\begin{theorem}[Monotonicity, exact fourth-order spread, and Hermite asymptotics]\label{thm:spread}
+For fixed even $k$, $\Msp(n,k)$ is nondecreasing in $n$. In particular,
+\[
+\Msp(n,4)=\lfloor\sqrt{n-2}\rfloor+2\qquad (n\ge 6).
+\]
+If $\xi_s$ is the largest root of the monic probabilists' Hermite polynomial $\He_s$, then for fixed $s\ge 2$,
+\[
+\Msp(n,2s)=\xi_s\sqrt{n-1}+O_s(1).
+\]
+More precisely, the two-sided rounding bounds~\eqref{eq:rounding} in Section~\ref{sec:rounding} hold.
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\caption{Relation of the main theorems to the published statements in BEKK~\cite{BEKK}.}
+\label{tab:bekk}
+\small
+\begin{tabular}{@{}p{0.24\textwidth}p{0.71\textwidth}@{}}
+\toprule
+\textbf{BEKK item} & \textbf{Assertion addressed} \\
+\midrule
+Conjecture~5.2 & Global ordering for the active intervals. \\
+Conjectures~5.4 \& 5.5 & Every single change is the displayed move~(117) of~\cite{BEKK}, and every multiple change consists of simultaneous moves of precisely that form. \\
+Proposition~5.8 & The count bound $R\le 1+s(n-2s)$ follows without assuming the transition conjectures. \\
+Conjecture~5.9 & Rationality for $k=4,6$ and for $r>s/2$, with an odd algebraic-degree bound in Section~\ref{sec:exceptional}. The general assertion remains open here. \\
+Conjectures~5.10 \& 5.11 & Global indexing with the reflection $a\mapsto n-1-a$. Local reflection and 5.11 are due to Hermann~\cite{Hermann}. \\
+Conjectures~5.12 \& 5.13 & Monotonicity of $\Msp(n,k)$ and the exact fourth-order formula $\lfloor\sqrt{n-2}\rfloor+2$. \\
+Question after 5.13 & Square-root growth with explicit leading constant $\xi_s$ for each fixed even order $2s$. \\
+Question~5.14 & A positive-correlation example ($n=8,k=4$) and proof that the correlation tends to $0$ at fixed even order $k\ge 4$. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Textual qualifications and boundary cases]
+At $p=1$ the point mass at $n$ is feasible on every basis, and at $p=0$ the point mass at $0$ is feasible on every basis containing $0$. Thus raw closed-domain feasibility sets can contain isolated points; for instance, for $n=4,k=2,I=\{0,1,4\}$ the raw feasibility set is $[0,1/3]\cup\{1\}$. We therefore work with closures of interior arcs. In the indexed reflection of~\cite{BEKK}, the last displayed pair requires the reflected coordinates $n-a_1-2, n-a_1-1$. At $n=k+1$ the no-collision assertion can fail: for $n=5,k=4$, the four ordinary nodes change from $\{0,1,2,3\}$ to $\{1,2,3,4\}$ at $p=1/2$, a net replacement of $0$ by $4$. In that case the count law has one free parameter, its difference from $\Bin(n,p)$ being a multiple of $((-1)^{n-j}\binom{n}{j})_{j=0}^n$; maximizing the mass at $n$ yields order, reflection, and spread $k-1$ directly.
+\end{remark}
+
+\section{Reduction to a quadrature formula}\label{sec:quadrature}
+
+By averaging over permutations, the count of ones $S$ serves as the state variable. A distribution on $\{0,\ldots,n\}$ is eligible if and only if it matches the moments of $\Bin(n,p)$ through degree $k$: falling factorials count ordered selections of ones, and conversely placing ones uniformly conditional on $S$ recovers the joint law by inclusion--exclusion.
+
+The finite linear-programming dual minimizes the binomial expectation of a polynomial of degree at most $k$ taking value at least $1$ at $n$ and nonnegative values elsewhere on $\{0,\ldots,n\}$. For $0<p<1$ all binomial masses are positive. Normalizing the value at $n$ to $1$ and choosing a vertex gives $k$ distinct zero nodes, because on the normalized $k$-dimensional affine space a vertex requires $k$ independent active inequalities (compactness of sublevel sets follows by bounding grid evaluations and interpolating). Nonnegativity on the lattice and positivity to the right force the ordered roots into adjacent integer pairs. Conversely, $\prod_{a\in A}\frac{x-a}{n-a}$ is dual-feasible for every such $A$, and complementary slackness yields an optimal primal distribution supported on $I=A\cup\{n\}$.
+
+Weighting a count distribution by $(n-S)/(n(1-p))$ produces a measure on $A$ that integrates every polynomial of degree at most $k-1$ identically to
+\[
+X\sim\Bin(N,p).
+\]
+Conversely, let $\omega_y$ ($y\in A$) be the unique interpolatory quadrature weights for these moments. Recovering mass $n(1-p)\omega_y/(n-y)$ at $y$ and placing the remaining mass at $n$ matches all moments through $k$, since any polynomial of degree $\le k$ splits as a constant plus $(n-x)$ times a polynomial of degree $\le k-1$. The remaining mass at $n$ is positive by evaluating the dual polynomial above. Thus feasibility is equivalent to $\omega_y\ge 0$ for all $y\in A$.
+
+For the pair $\{a_i,a_i+1\}$, remove its two factors and define
+\[
+R_i(x)=\prod_{j\ne i}(x-a_j)(x-a_j-1),\qquad
+m_i(p)=\frac{\E[X R_i(X)]}{\E[R_i(X)]}.
+\]
+The weighting $R_i$ is nonnegative on the lattice with strictly positive total mass. Testing $R_i$ and $xR_i$ shows that $\omega_{a_i},\omega_{a_i+1}\ge 0$ if and only if $a_i\le m_i(p)\le a_i+1$. Moreover, $m_i(p)$ is strictly increasing in $p$, since its derivative with respect to $\log(p/(1-p))$ is the variance of $X$ under the $R_i$-weighted measure, which is strictly positive as at least the two sites $\{a_i,a_i+1\}$ carry positive weight. Hence feasibility in $(0,1)$ is an interval (possibly empty or a singleton), and inside any active interval all basic weights are strictly positive. Two distinct bases cannot both be active in the interior at the same $p$ by complementary slackness.
+
+Because finitely many bases cover $(0,1)$, the closures of positive-length arcs tile $[0,1]$. At any interior right endpoint below $1$, at least one lower weight vanishes while every upper weight remains strictly positive. To conclude that pairs advance by one lattice step, it suffices to rule out collisions with the next pair.
+
+\section{Exponential interpolation and the collision argument}\label{sec:collision}
+
+\begin{lemma}[Strict exponential interpolation inequality]\label{lem:exp}
+Let $E$ be a set of at least three distinct real nodes, and let $L_z$ denote the cardinal Lagrange polynomial at $z\in E$. For any non-node $b$ strictly between $\min E$ and $\max E$, and every $r>0$,
+\begin{equation}\label{eq:exp-interp}
+\sum_{z\in E}|L_z(b)|r^z > r^b.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $r=1$ the coefficients $L_z(b)$ sum to $1$; they cannot all be nonnegative because they reproduce $(x-b)^2$ at $b$.
+
+For $r>1$, set $g(x)=r^x$. Every divided difference of $g$ on distinct ordered nodes is strictly positive by the mean value theorem for divided differences. For the sorted nodes $x_0<\cdots<x_m=Z$ of $E\cup\{b\}$, the divided-difference recursion gives
+\[
+0 < g[x_0,\ldots,x_m] < \frac{g[x_1,\ldots,x_m]}{Z-x_0} < \cdots < \frac{g(Z)}{\prod_{i<m}(Z-x_i)}.
+\]
+The Lagrange interpolation remainder for $g(b)$ therefore has absolute value strictly smaller than $|L_Z(b)|g(Z)$. If the remainder is negative, the interpolant $\sum_{z\in E}L_z(b)r^z$ already exceeds $g(b)$. If the remainder is positive, then an even number of nodes of $E$ lie above $b$, so $L_Z(b)<0$; replacing $L_Z(b)$ by $|L_Z(b)|$ adds $2|L_Z(b)|g(Z)$, which strictly exceeds the remainder. For $r<1$, reflect all nodes and $b$ via $x\mapsto -x$ and apply the $r>1$ case to $1/r$.
+\end{proof}
+
+\begin{lemma}[No-collision lemma]\label{lem:nocollision}
+At any interior feasible parameter $p\in(0,1)$ with zero weight at a lower node $a\in A$, we have $a+2\le N$ and $a+2\notin A$.
+\end{lemma}
+
+\begin{proof}
+Let $D=\{0,\ldots,N\}\setminus A$, $r=p/(1-p)$, and define
+\[
+u_d=\frac{r^d}{\prod_{e\in D\setminus\{d\}}|d-e|},\qquad
+U_y=\frac{r^y}{\prod_{e\in D}|y-e|},\qquad
+F(y)=\sum_{d\in D}\frac{u_d}{d-y}.
+\]
+For each lower node $y\in A$, the sign of its quadrature weight $\omega_y$ agrees with the sign of $U_y-F(y)$. Indeed, let $P_A(x)=\prod_{c\in A}(x-c)$ and interpolate with $P_A(x)/((x-y)P_A'(y))$. Multiplying its $\Bin(N,p)$-expectation by $|P_A'(y)|/(N!(1-p)^N)$ yields $U_y$ at $x=y$ and $-u_d/(d-y)$ at each $d\in D$, since $P_A(d)>0$ and $P_A'(y)<0$.
+
+Because $\omega_a=0$, we have $F(a)=U_a>0$, so at least one omitted node $d\in D$ lies above $a$; hence $a+2\le N$. Suppose for contradiction that $b=a+2\in A$. Then $b$ is another lower node, there is no omitted node between $a$ and $b$, and there is at least one omitted node strictly above $b$. Setting $E=D\cup\{a\}$, we have $|E|=n-k+1\ge 3$ and $b$ lies strictly between $\min E$ and $\max E$. Partial fractions give
+\[
+F(b)=U_a+(b-a)\sum_{d\in D}\frac{u_d}{(d-b)(d-a)},\qquad
+\frac{F(b)}{U_b}=\sum_{z\in E}|L_z^E(b)|r^{z-b},
+\]
+where the second equality follows by cancelling common factors in the Lagrange products. Lemma~\ref{lem:exp} yields $F(b)>U_b$, contradicting feasibility ($\omega_b\ge 0$).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:order}]
+At each interior right endpoint $p_0\in(0,1)$, shift precisely the vanishing lower nodes $a_i$ ($i\in J$) to $a_i+2$. Lemma~\ref{lem:nocollision} guarantees that all moves are simultaneously legal. At $p_0$ itself, the weights on the new nodes $a_i+2$ vanish (since the deleted weights vanished) while all other weights remain positive. Uniqueness of the interpolatory weights and strict increase of the new pair means $m_i(p)$ make all new upper weights strictly positive immediately to the right of $p_0$. Thus the new basis has a positive-length active interval and is precisely the successor, proving coordinatewise monotonicity and strict lexicographic increase.
+
+The first $k$ consecutive nodes $\{0,1,\ldots,k-1\}$ form the first active basis: for each pair, the smallest lattice point with $R_i>0$ is its lower endpoint, so $m_i(p)\downarrow a_i$ as $p\downarrow 0$. Reflection $y\mapsto N-y$ maps the quadrature for $p$ to that for $1-p$, reversing the order of the active arcs and yielding the last basis $\{n-k,\ldots,n-1\}$. Each of the $s$ lower endpoints advances by $n-k$ in total, giving $\sum_{\text{breakpoints}}|J|=s(n-2s)$ and $R\le 1+s(n-2s)$. Combined with the local reflection of~\cite{Hermann}, this establishes the indexed reflection formula.
+\end{proof}
+
+\section{A monotonicity proof for the spread}\label{sec:monotonicity}
+
+\begin{proof}[Proof of monotonicity in Theorem~\ref{thm:spread}]
+For $s=1$ the spread is identically $1$. Assume $s\ge 2$. Take an interior parameter $p$ of any active basis $A$, and write $\{a,a+1\}$ and $\{b,b+1\}$ for its first and last pairs. Define
+\[
+G(x)=(x-a-1)(x-b)\prod_{1<i<s}(x-a_i)(x-a_i-1).
+\]
+Then $\deg G = k-2$, $G$ is strictly positive at $a$ and $b+1$, vanishes at all other nodes of $A$, is nonnegative on the integer lattice outside $[a,b+1]$, and is nonpositive inside $[a,b+1]$ away from the endpoints.
+
+Let $\nu=\Bin(N+1,p')$ for any $p'\in(0,1)$ and $\mu=\Bin(N,p)$. On $\{0,\ldots,N\}$, the density ratio $\nu(x)/\mu(x)$ has the form $C e^{tx}/(N+1-x)$ with $C>0$, which is strictly convex because its logarithm has strictly positive second derivative. Subtracting the affine chord $\ell(x)$ through $a$ and $b+1$, the sign of $\nu(x)/\mu(x)-\ell(x)$ agrees with the sign of $G(x)$ wherever $G(x)\ne 0$, and the extra point $N+1$ contributes positively. Hence
+\begin{equation}\label{eq:chord}
+\E_\nu[G] \ge \E_\mu[\ell G] = \omega_a\ell(a)G(a)+\omega_{b+1}\ell(b+1)G(b+1) > 0.
+\end{equation}
+Since $G(0),G(N+1)>0$, the ratio $\E_\nu[XG]/\E_\nu[G]$ varies continuously from $0$ to $N+1$ as $p'$ goes from $0$ to $1$. On a nonempty open set of $p'$ (avoiding the finitely many breakpoints), its value lies strictly between $a$ and $b+1$, so
+\[
+\E_\nu[(X-a)G]>0,\qquad \E_\nu[(X-b-1)G]<0.
+\]
+The first polynomial is nonpositive on all integers $x\le b$, and the second is nonnegative on all integers $x\ge a+1$; both have degree $k-1$. Consequently, any positive quadrature for $\nu$ at such $p'$ must have maximum at least $b+1$ and minimum at most $a$. Applying this to a basis of maximal spread at $N$ proves $\Msp(N+2,k)\ge \Msp(N+1,k)$.
+\end{proof}
+
+\section{Exact fourth-order spread}\label{sec:k4}
+
+The chord argument of Section~\ref{sec:monotonicity} also applies at the same $N$: for any $p'\in(0,1)$, the density ratio of $\Bin(N,p')$ to $\Bin(N,p)$ is $Ce^{tx}$, which is convex, giving
+\begin{equation}\label{eq:sameN}
+\E_{\Bin(N,p')}[G] > 0 \qquad \text{for every } p'\in(0,1).
+\end{equation}
+
+\begin{proof}[Proof of $\Msp(n,4)=\lfloor\sqrt{n-2}\rfloor+2$]
+For $k=4$, set $g=b-a-1\ge 1$ and $t=(a+b+1)/2$, so $G(x)=(x-t)^2-g^2/4$. Taking $p'=t/N$ in~\eqref{eq:sameN} yields
+\[
+g^2 < 4Np'(1-p') \le N.
+\]
+Since $g$ is an integer, the spread $g+2$ is at most $\lfloor\sqrt{N-1}\rfloor+2 = \lfloor\sqrt{n-2}\rfloor+2$.
+
+For the converse, by monotonicity it suffices to attain spread $g+2$ at $N=g^2+1$ for every integer $g\ge 2$. Set
+\[
+a=\frac{g^2-g-2}{2},\qquad b=a+g+1,\qquad t=\frac{g^2}{2},\qquad p=\frac12-\frac{1}{2g^2}.
+\]
+These are valid lattice nodes in $\{0,\ldots,N\}$. For $X\sim\Bin(N,p)$ with mean $\mu=Np=t-1/(2g^2)$, direct computation gives
+\[
+\operatorname{Cov}(X,(X-t)^2)=Np(1-p)(1-2p+2(\mu-t))=0,\qquad
+\E[(X-t)^2]=\frac{g^2+1-1/g^2}{4}.
+\]
+The second quantity lies strictly between $g^2/4$ and $(g+2)^2/4$. The polynomial $G(x)=(x-t)^2-g^2/4$ vanishes on the inner nodes $\{a+1,b\}$ and takes the same positive constant on the outer nodes $\{a,b+1\}$, while $H(x)=(x-t)^2-(g+2)^2/4$ vanishes on the outer nodes and takes the same negative constant on the inner nodes. In the unique interpolatory rule through degree $3$, both two-node groups therefore have strictly positive total mass, and by the covariance identity applied to $G$ and $H$, each group's barycenter equals $\mu\in(a+1,b)$. Thus all four weights are strictly positive, so the basis is active.
+\end{proof}
+
+\section{Location of the pairs at fixed order}\label{sec:location}
+
+Throughout this section $s\ge 2$ is fixed, $\mu=Np$, and $\sigma^2=Np(1-p)$. For an active rule at a strict interior parameter, write $c_i\in(a_i,a_i+1)$ for the conditional weighted mean of pair $i$.
+
+First, all nodes lie within $O_s(1+\sigma)$ of $\mu$. If $\sigma\to\infty$, normalize the coefficients of $R_i(\mu+\sigma y)$ to have unit Euclidean norm; along any convergent subsequence the limiting polynomial is nonzero and nonnegative on $\mathbb{R}$, so its Gaussian integral is strictly positive while the standardized numerator is bounded, proving the claim. For bounded $\sigma$, reflect to $p\le 1/2$ so $\mu\le 2\sigma^2$ is bounded. For $D=2s-2$ and any polynomial $R$ of degree $\le D$ nonnegative on the lattice, expanding $R(X)=\sum_{j=0}^D \Delta^j R(0)\binom{X}{j}$ and bounding $|\Delta^j R(0)|\le \sum_{l\le j}\binom{j}{l}R(l)$ yields
+\[
+\E[XR(X)] \le C_{D,B}\sum_{l=0}^D \mu^l R(l) \le C'_{D,B}\E[R(X)] \qquad (0<\mu\le B),
+\]
+using $\E[X\binom{X}{j}]\le (j+\mu)\mu^j/j!$ and $\Prb(X=l)\gg_{D,B}\mu^l$ for $l\le D$. Combining both regimes by subsequences gives the uniform $O_s(1+\sigma)$ bound.
+
+As $\sigma\to\infty$, set $Y=(X-\mu)/\sigma$, $z_i=(c_i-\mu)/\sigma$, and $Q(y)=\prod_{i=1}^s(y-z_i)$. For $0\le j<s$, the quadrature integrates $y^j Q(y)$ exactly. On each pair, Taylor expansion around $z_i$ has zero constant term and its linear term cancels within the pair by definition of $c_i$, while the second derivative is bounded on the bounded set of nodes. Hence
+\[
+\E[Y^j Q(Y)] = O_s(\sigma^{-2}) \qquad (0\le j<s).
+\]
+Let $P_s$ be the monic degree-$s$ orthogonal polynomial of the standardized binomial measure. Inverting the Gram matrix of $1,y,\ldots,y^{s-1}$ (which converges to the strictly positive Gaussian Gram matrix) shows that the coefficients of $Q-P_s$ are $O_s(\sigma^{-2})$. Since the roots of $P_s$ approach the simple roots of $\He_s$, the ordered $z_i$ lie within $O_s(\sigma^{-2})$ of the corresponding roots of $P_s$.
+
+To control the first-order shift, use the Krawtchouk generating function
+\[
+(1+(1-p)t)^x(1-pt)^{N-x}=\sum_{j=0}^N K_j(x)t^j.
+\]
+Differentiation yields the symmetric tridiagonal Jacobi matrix of multiplication by $Y$ compressed to degrees $<s$: its diagonal entries are $j(1-2p)/\sigma$ ($0\le j<s$) and its off-diagonal entries are $\sqrt{j(1-(j-1)/N)}$ ($1\le j<s$), whose characteristic polynomial is $P_s$. Replacing the off-diagonal entries by $\sqrt{j}$ perturbs the matrix by $O_s(1/N)=O_s(\sigma^{-2})$; at zero diagonal this is the Hermite Jacobi matrix. Conjugation by the alternating-sign diagonal matrix followed by negation reverses the sign of the diagonal perturbation and negates the spectrum. Since the Hermite eigenvalues are simple, the gap between the largest and smallest eigenvalues is an even analytic function of $(1-2p)/\sigma$ near zero. Therefore,
+\begin{equation}\label{eq:gap}
+c_s - c_1 = 2\xi_s\sigma + O_s(\sigma^{-1}).
+\end{equation}
+When $|p-1/2|\le C_s/N$, the individual extreme means also satisfy $c_1=\mu-\xi_s\sigma+O_s(1/\sigma)$ and $c_s=\mu+\xi_s\sigma+O_s(1/\sigma)$.
+
+\section{A rounding refinement}\label{sec:rounding}
+
+\begin{proposition}\label{prop:rounding}
+For each fixed $s\ge 2$, there exists a constant $C_s>0$ such that for all sufficiently large $N$,
+\begin{equation}\label{eq:rounding}
+\left\lfloor \xi_s\sqrt{N} - \frac{C_s}{\sqrt{N}} \right\rfloor + 2
+\le \Msp(N+1,2s) \le
+\left\lfloor \xi_s\sqrt{N} + \frac{C_s}{\sqrt{N}} \right\rfloor + 2.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+For the upper bound, parameters near $1/2$ achieve spread $\ge \xi_s\sqrt{N}-O_s(1)$ by~\eqref{eq:gap}, so any maximizing sequence has $\sigma\gg_s\sqrt{N}$ by Section~\ref{sec:location}. Since the integer spread is strictly less than $c_s-c_1+2$,~\eqref{eq:gap} gives the upper bound.
+
+For the lower bound, tune $p$ within $2/N$ of $1/2$. The lower mean equals $Np-\frac{1}{2}\xi_s\sqrt{N}+O_s(1/\sqrt{N})$ uniformly on strict interiors. Choose the linear expression just below an integer $J$, at distance between $2B_s/\sqrt{N}$ and $3B_s/\sqrt{N}$ (where $B_s$ exceeds the uniform error constant), avoiding the finitely many breakpoints. Then $a_1=J-1$ while $c_s\ge J+\xi_s\sqrt{N}-O_s(1/\sqrt{N})$; taking $\lfloor c_s\rfloor$ gives $a_s$ and proves~\eqref{eq:rounding}.
+\end{proof}
+
+\section{Exceptional parameters}\label{sec:exceptional}
+
+\begin{proposition}\label{prop:exceptional}
+Suppose $r\ge 2$ lower sites leave simultaneously at an interior breakpoint $p_0\in(0,1)$. Then $p_0$ is an algebraic number of odd degree at most $\lfloor (2s-r)/r\rfloor$. In particular, every exceptional parameter is rational for $k=4$ and $k=6$, and whenever $r>s/2$.
+\end{proposition}
+
+\begin{proof}
+Let $C$ be the set of $2s-r$ surviving ordinary nodes at $p_0$, and set $Q(x)=\prod_{c\in C}(x-c)$ and $g(p)=\E_{\Bin(N,p)}[Q(X)]$. Because the quadrature is supported on $C$ at $p_0$, we have $\E[X^j Q(X)]=0$ for $0\le j<r$. Differentiating in log-odds shows that $g$ has a zero of multiplicity at least $r$ at $p_0$. Its degree is exactly $2s-r$. In the odds polynomial $(1+t)^N g(t/(1+t))$, the $s-r$ intact consecutive pairs contribute nonnegative products on the lattice and each remaining single factor changes sign at most once, so there are at most $r$ sign changes; Descartes' rule yields multiplicity exactly $r$ and no other zero in $(0,1)$.
+
+For $p<0$, expanding $Q$ in falling factorials using $c_i\ge i-1$ gives weak alternating signs, so substituting $\E[(X)_j]=(N)_j p^j$ gives one strict sign; reflection rules out $p>1$. Thus the irreducible rational factor containing $p_0$ has no other real root, so its degree is odd and every conjugate has multiplicity $r$, proving the bound.
+\end{proof}
+
+\subsection*{Exact enumeration of all order-four exceptions}
+Set $M=N-1=n-2$. For integers $1\le j<2M$, put $p=j/(2M)$ and
+\[
+D^2 = 1 + 2j - \frac{j^2}{M},\qquad u=\frac{j+1-D}{2},\qquad v=\frac{j+1+D}{2}.
+\]
+The simultaneous breakpoints for $k=4$ and $n\ge 6$ are precisely those $p=j/(2M)$ for which $D\ge 3$ is an integer, $u,v$ are integers, and $1\le u<v\le N-1$. Indeed, at a simultaneous transition the two surviving ordinary nodes $\{u,v\}$ support a rule through degree $3$, so $(x-u)(x-v)$ is the monic quadratic orthogonal to $1,x$ under $\Bin(N,p)$, namely $(x-Np)^2-(1-2p)(x-Np)-Np(1-p)$. Matching its root sum and squared difference yields the displayed formulas; conversely, when the integer and separation conditions hold, $\{u,v\}$ straddles $Np$ with positive weights and extends uniquely to the two pairs ending at $u$ and $v$.
+
+\section{Lengths and spreads}\label{sec:correlation}
+
+\begin{theorem}\label{thm:corr}
+For $n=8,k=4$, the correlation between active interval lengths and spreads is strictly positive. For any fixed even $k=2s\ge 4$, the correlation tends to $0$ as $n\to\infty$ when each active interval receives equal weight, and the number of active intervals satisfies $R\sim sn$.
+\end{theorem}
+
+\begin{proof}
+\emph{Finite case ($n=8,k=4$).} The first five pair starts are $(0,2),(0,3),(1,3),(1,4),(2,4)$, followed by their four reflections, separated by $1/5, p_2, p_3, p_4$. In odds $r=p/(1-p)$, the equations of Section~\ref{sec:quadrature} are
+\[
+-2+8r-13r^2+12r^3=0,\qquad -4+16r-40r^2+45r^3=0,\qquad -20+38r-32r^2+15r^3=0,
+\]
+whose roots in $p$ lie in $(0.302,0.303)$, $(0.348,0.349)$, and $(0.485,0.486)$. Spreads alternate $3,4,3,4,\ldots$; the total length with spread $4$ is $2(p_2-1/5+p_4-p_3)>0.476>4/9$, giving strictly positive covariance.
+
+\emph{Asymptotic case.} Let $\xi_1^*<\cdots<\xi_s^*$ be all roots of $\He_s$. On each compact subinterval of $(0,1)$, the perturbation argument of Section~\ref{sec:location} yields constants $\alpha_i$ such that
+\begin{equation}\label{eq:Fi}
+c_i = F_i(p) + O_s(N^{-1/2}),\qquad F_i(p)=Np+\xi_i^*\sqrt{Np(1-p)}+\alpha_i(1-2p).
+\end{equation}
+On compact subintervals, $F_i'=N+O(\sqrt{N})$, so pair $i$ makes $F_i(v)-F_i(u)+O(1)$ jumps in $[u,v]$. For $i\ne j$ on compact subintervals of $(0,1/2)$ or $(1/2,1)$, $|(F_j-F_i)'|\asymp\sqrt{N}$; simultaneous jumps require $F_j-F_i$ to lie within $O(N^{-1/2})$ of an integer, which covers $O(\sqrt{N})$ intervals of length $O(1/N)$, contributing $O(\sqrt{N})$ jumps. Shrinking neighborhoods of $0,1/2,1$ shows that simultaneous jumps account for $o(N)$ total multiplicity, so $R\sim sN$ and the empirical measure of left endpoints converges weakly to uniform measure on $[0,1]$.
+
+Let $S_i$ and $\ell_i$ denote the spread and length of the $i$-th active interval. Under both uniform and length-weighted sampling, $S_i/\sqrt{N}$ has first and second moments converging to those of $2\xi_s\sqrt{P(1-P)}$ ($P\sim\mathrm{Unif}[0,1]$). The unweighted covariance of $S_i/\sqrt{N}$ and $N\ell_i$ is $(N/R)$ times the difference between the length-weighted and uniform means of $S_i/\sqrt{N}$, hence tends to $0$.
+
+To rule out a vanishing denominator, fix $i\ne j$ on $[1/5,1/3]$ and set $\delta=1/(4s)$. The set where $\{F_j-F_i\}\in[1-\delta,1-\delta/2]$ has total length bounded away from $0$, containing $\gg_s N$ jumps of pair $i$, each followed by a jump of pair $j$ within $2\delta/N$. Thus $\gg_s N$ distinct active intervals have $N\ell_i\le 2\delta = 1/(2s)$, while the uniform mean of $N\ell_i$ tends to $1/s$. Hence $\operatorname{Var}(N\ell_i)$ is bounded away from $0$, and the correlation tends to $0$.
+\end{proof}
+
+\section{Consequences and reproducibility}\label{sec:repro}
+
+The motion rule of Theorem~\ref{thm:order} is constructive: starting from $\{0,\ldots,k-1\}$, solve the monotone equations $m_i(p)=a_i+1$ to the right of the current parameter, take the earliest solution, and shift all tied pairs. This visits at most $s(n-2s)+1$ active bases, evaluating the optimal probability on each arc via the dual product in Section~\ref{sec:quadrature}.
+
+Independent exact-arithmetic enumeration in the companion archive verifies the finite predictions without invoking Theorem~\ref{thm:order} (Table~\ref{tab:verify}).
+
+\begin{table}[ht]
+\centering
+\caption{Summary of independent exact-arithmetic verification (\texttt{replay.py}, SHA-256 verified).}
+\label{tab:verify}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+\textbf{Verification metric} & \textbf{Result} \\
+\midrule
+Candidate supports enumerated ($k\in\{2,4,6,8,10,12\}$, $226$ pairs $(n,k)$) & $343{,}739$ \\
+Active optimal configurations identified & $14{,}662$ \\
+Transitions verified & $14{,}436$ \\
+Simultaneous transitions (including triples at $(23,6)$ and $(35,6)$) & $44$ \\
+Fourth-order spread checks ($6\le n\le 100$) & $95/95$ passed \\
+Independent order-four exception checks ($6\le n\le 100$) & $41$ exceptions, $0$ discrepancies \\
+Violations of Theorem~\ref{thm:order} & $0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+\bibitem{BEKK}
+D.~Berend, P.~A.~Ernst, A.~Kontorovich, and R.~Kumar,
+\emph{Exact expressions for the maximal probability that all $k$-wise independent bits are $1$},
+Journal of Theoretical Probability \textbf{39} (2026), Section~5.
+\href{https://doi.org/10.1007/s10959-026-01487-4}{doi:10.1007/s10959-026-01487-4};
+preprint \href{https://arxiv.org/abs/2407.18688}{arXiv:2407.18688}.
+
+\bibitem{Hermann}
+R.~Hermann,
+\emph{Reflection of optimal supports for $k$-wise independent bits},
+September 2026 preprint, \href{https://arxiv.org/abs/2609.25595}{arXiv:2609.25595}.
+\end{thebibliography}
+
+\end{document}

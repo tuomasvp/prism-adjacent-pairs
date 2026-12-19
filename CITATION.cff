@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this manuscript or verification suite, please cite it as below."
+title: "Adjacent Pairs in the Binomial Moment Problem: Order, Collisions, and Sharp Spread for Optimal Supports of k-Wise Independent Bits"
+authors:
+  - family-names: "Peronvuo"
+    given-names: "Tuomas"
+    email: "tuomas.peronvuo@gmail.com"
+    orcid: "https://orcid.org/0009-0003-1626-3614"
+date-released: "2026-12-19"
+version: "1.0.0"
+license: "CC-BY-4.0"
+keywords:
+  - "k-wise independence"
+  - "binomial moment problem"
+  - "Hermite polynomials"
+  - "extremal probability"
+  - "Lagrange interpolation"
